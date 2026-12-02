@@ -51,11 +51,13 @@ export fn q(s) {
   return "'" + String(s).split("'").join("'\\''") + "'"
 }
 
-/** User-facing args after the binary / script path. */
+/** User-facing args after the binary / script path. `tish run` gives [tish, x.tish, ...args];
+ *  a built binary gives [exe, exe, ...args] on newer Tish (node shape, tishlang/tish#778) and
+ *  [exe, ...args] on older ones. */
 export fn userArgs() {
   let out = []
   let i = 1
-  if (argv.length >= 2 && argv[1] !== null && String(argv[1]).endsWith(".tish")) {
+  if (argv.length >= 2 && argv[1] !== null && (String(argv[1]).endsWith(".tish") || argv[1] === argv[0])) {
     i = 2
   }
   while (i < argv.length) {
