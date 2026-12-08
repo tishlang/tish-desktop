@@ -580,7 +580,8 @@ fn build_and_run(
             let icon_path = app.state::<AppState>().config.lock().icon.clone();
             // Optional dedicated menu-bar glyph (RunConfig.tray_icon), template by default.
             let (tray_icon_path, tray_icon_template) = {
-                let c = app.state::<AppState>().config.lock();
+                let state = app.state::<AppState>();
+                let c = state.config.lock();
                 let template = c.tray_icon_template.unwrap_or(c.tray_icon.is_some());
                 (c.tray_icon.clone().or_else(|| c.icon.clone()), template)
             };
@@ -652,7 +653,11 @@ fn build_and_run(
                 // tray shows blank/default). Template images follow the macOS menu-bar appearance.
                 if let Some(ref p) = tray_icon_path {
                     if let Ok(img) = tauri::image::Image::from_path(p) {
-                        tray_builder = tray_builder.icon(img).icon_as_template(tray_icon_template);
+                        tray_builder = if tray_icon_template {
+                            tray_builder.icon_templated(img)
+                        } else {
+                            tray_builder.icon(img)
+                        };
                     }
                 }
                 let tray = tray_builder
