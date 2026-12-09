@@ -206,6 +206,15 @@ pub struct RunConfig {
     /// runtime's bundled icons.
     #[serde(default)]
     pub icon: Option<String>,
+    /// Optional separate PNG for the tray / menu-bar icon. A full-color app icon looks wrong in
+    /// the macOS menu bar; pass a monochrome glyph (black + alpha) here instead. Falls back to
+    /// `icon` when unset.
+    #[serde(default)]
+    pub tray_icon: Option<String>,
+    /// Render the tray icon as a macOS template image (system tints it for light/dark menu bars
+    /// and highlight). Defaults to `true` when `tray_icon` is set, `false` otherwise. No-op off macOS.
+    #[serde(default)]
+    pub tray_icon_template: Option<bool>,
     /// A custom URI scheme the hosting app handles as a deep link, registered at runtime so
     /// `<scheme>://…` opens route to `on_open_url` → the `deep-link` event. Packaged builds also
     /// need the scheme in their OWN bundle Info.plist; this covers dev + the running-instance case.

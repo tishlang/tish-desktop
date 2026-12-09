@@ -576,7 +576,15 @@ fn build_and_run(
             let handle = app.handle().clone();
             local_invoke::set_app_handle(handle.clone());
             // Optional app-branding icon (RunConfig.icon) for the tray + macOS dock.
+            #[cfg_attr(not(all(feature = "platform-apple", target_os = "macos")), allow(unused_variables))]
             let icon_path = app.state::<AppState>().config.lock().icon.clone();
+            // Optional dedicated menu-bar glyph (RunConfig.tray_icon), template by default.
+            let (tray_icon_path, tray_icon_template) = {
+                let state = app.state::<AppState>();
+                let c = state.config.lock();
+                let template = c.tray_icon_template.unwrap_or(c.tray_icon.is_some());
+                (c.tray_icon.clone().or_else(|| c.icon.clone()), template)
+            };
             // Optional custom deep-link scheme (RunConfig.deep_link_scheme), registered below.
             let deep_link_scheme = app.state::<AppState>().config.lock().deep_link_scheme.clone();
 
@@ -641,10 +649,15 @@ fn build_and_run(
                 let quit_i = MenuItem::with_id(app, "tray:quit", "Quit", true, None::<&str>)?;
                 let tray_menu = Menu::with_items(app, &[&show_i, &quit_i])?;
                 let mut tray_builder = TrayIconBuilder::new().menu(&tray_menu).tooltip("Tish Desktop");
-                // Brand the menu-bar icon from RunConfig.icon (else the tray shows blank/default).
-                if let Some(ref p) = icon_path {
+                // Brand the menu-bar icon from RunConfig.tray_icon (else RunConfig.icon; else the
+                // tray shows blank/default). Template images follow the macOS menu-bar appearance.
+                if let Some(ref p) = tray_icon_path {
                     if let Ok(img) = tauri::image::Image::from_path(p) {
-                        tray_builder = tray_builder.icon(img);
+                        tray_builder = if tray_icon_template {
+                            tray_builder.icon_templated(img)
+                        } else {
+                            tray_builder.icon(img)
+                        };
                     }
                 }
                 let tray = tray_builder
